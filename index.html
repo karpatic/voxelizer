@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>Voxelizer Studio</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,900&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="./stylesheet.css?v=1.29" rel="stylesheet">
+  </head>
+  <body class="app-root">
+    <header class="app-header reveal">
+      <p class="app-kicker">3D to voxel toolkit</p>
+      <h1>Voxelizer Studio</h1>
+      <p class="app-subtitle">Import meshes or images, tune voxel density, and export to the format you need.</p>
+      <button
+        id="build_note_toggle"
+        type="button"
+        popovertarget="build_note_popup"
+        popovertargetaction="toggle"
+      >
+        Project note
+      </button>
+      <div id="build_note_popup" popover="auto">
+        <p>
+          I have asked for permission to use this code for non-commercial purposes and am
+          still waiting to hear back.
+        </p>
+        <p>
+          The original website states the code is free for non-commercial use, but I
+          wanted to double-check.
+        </p>
+        <p>
+          Considerable modifications were made to decompress, unobfuscate, and strip down
+          the codebase.
+        </p>
+        <p>
+          Many features not needed by the Cryptovoxels community were removed, and some
+          convenience features were added.
+        </p>
+        <p>
+          If you are technical, the code may be interesting to read now that it is more
+          legible and educational.
+        </p>
+        <p>
+          I plan to publish a write-up in the future. It was eye-opening to see
+          MineCraft references in the codebase.
+        </p>
+        <p>I hope you enjoy. - Carlos</p>
+      </div>
+    </header>
+    <div id="webgl-container" class="panel panel-canvas reveal">
+      <div id="texture_container"></div>
+      <div id="popup-texture">
+        <div id="popup-texture-text"></div>
+        <div id="popup-texture-options">
+          <div class="import_texture">
+            <input type="file" id="file_input_texture" accept=".png,.jpg,.jpeg,.gif,.jfif,.webp">
+            <label for="file_input_texture">open file (.png/.jpg/.gif/.jfif/.webp)</label>
+          </div>
+          <div id="file_input_skip_texture">skip texture</div>
+        </div>
+      </div>
+      <div id="voxel_info"></div>
+      <div id="toggle_dimension"></div>
+      <div id="reset_view"></div>
+      <canvas id="webgl-context" > 
+      </canvas>
+      <div id="slices">
+        <div id="slice_content"></div>
+        <div id="slice_close"></div>
+        <div id="slider_container_layer">
+          <div id="slider_layer"></div>
+        </div>
+        <div id="slice_info"></div>
+      </div>
+    </div>
+    <div id="view_gui" class="panel panel-gui reveal">
+      <div id="gui_text">
+        <div id="voxels_number"></div>
+        <div id="shell_thickness"></div>
+        <div id="interval_number"></div>
+      </div>
+      <div id="gui_sliders">
+        <div id="slider_down"></div>
+        <div id="slider_voxels_container">
+          <div id="slider_voxels_container_background"></div>
+          <div id="slider_voxels"></div>
+        </div>
+        <div id="slider_up"></div>
+        <div id="slider_shell_thickness_container">
+          <div id="slider_shell_thickness_container_background"></div>
+          <div id="slider_shell_thickness"></div>
+        </div>
+        <div id="slider_interval_container">
+          <div id="slider_interval_container_background"></div>
+          <div id="slider_interval"></div>
+        </div>
+      </div>
+      <div
+        id="voxel_type_container"
+        data-tooltip="Raw keeps all sampled voxels. Clean removes isolated artifacts."
+      ></div>
+    </div>
+    <div id="view_import_export" class="panel panel-io reveal">
+      <!-- import/export -->
+      <div id="view_import_container">
+        <div  class="import">
+          <input id="file_input" type="file" accept=".obj,.stl,.vox,.jpg,.jpeg,.jfif,.webp,.png,.gif,.bmp,.qb,.binvox" />
+          <label for="file_input">open file</label>
+        </div>
+          <div class="export">
+            <div id="output_container">
+              <div id="file_output">save as obj</div>
+              <div id="file_output_options" aria-hidden="true" hidden></div>
+            </div>
+            <div id="export_progress"></div>
+          </div>
+        <div class="export-type-picker" id="export_type_picker">
+          <label for="export_type_select">export type</label>
+          <select id="export_type_select" aria-label="Select export type"></select>
+        </div>
+      </div>
+      <div id="view_additional"></div>
+      <div id="view_options">
+        <div id="export_options_container">
+          <section class="section" id="export_options">
+            <div class="export_option_container" data-tooltip="export as obj file (triangles)">
+              <input type="radio" name="export_option" id="export_obj">
+              <label for="export_obj"><span class="radio">.obj</span></label>
+            </div>
+            <div class="export_option_container" data-tooltip="export as obj file (quadrilaterals)">
+              <input type="radio" name="export_option" id="export_obj_II">
+              <label for="export_obj_II"><span class="radio">.obj</span></label>
+            </div>
+            <div class="export_option_container" data-tooltip="export as dae file, also known as collada">
+              <input type="radio" name="export_option" id="export_dae">
+              <label for="export_dae"><span class="radio">.dae</span></label>
+            </div>
+            <div class="export_option_container" data-tooltip="export as stl file">
+              <input type="radio" name="export_option" id="export_stl" checked>
+              <label for="export_stl"><span class="radio">.stl</span></label>
+            </div>
+            <div class="export_option_container" data-tooltip="export as schematic (minecraft)">
+              <input type="radio" name="export_option" id="export_schematic">
+              <label for="export_schematic"><span class="radio">.schematic</span></label>
+            </div>
+            <div class="export_option_container" data-tooltip="export as blender python script">
+              <input type="radio" name="export_option" id="export_blender">
+              <label for="export_blender"><span class="radio">blender.py</span></label>
+            </div>
+            <div class="export_option_container" data-tooltip="export as cinema4D python script">
+              <input type="radio" name="export_option" id="export_cinema_4d">
+              <label for="export_cinema_4d"><span class="radio">C4D.py</span></label>
+            </div>
+            <div class="export_option_container" data-tooltip="export lookup table voxel as json file">
+              <input type="radio" name="export_option" id="export_json">
+              <label for="export_json"><span class="radio">.json</span></label>
+            </div>
+            <div class="export_option_container" data-tooltip="export lookup table voxel as xml file">
+              <input type="radio" name="export_option" id="export_xml">
+              <label for="export_xml"><span class="radio">.xml</span></label>
+            </div>
+            <div class="export_option_container" data-tooltip="export lookup table voxel as python">
+              <input type="radio" name="export_option" id="export_python">
+              <label for="export_python"><span class="radio">.py</span></label>
+            </div>
+            <div class="export_option_container" data-tooltip="export lookup table voxel as javascript">
+              <input type="radio" name="export_option" id="export_javascript">
+              <label for="export_javascript"><span class="radio">.js</span></label>
+            </div>
+            <div class="export_option_container" data-tooltip="export lookup table voxel as typescript">
+              <input type="radio" name="export_option" id="export_typescript">
+              <label for="export_typescript"><span class="radio">.ts</span></label>
+            </div>
+            <div class="export_option_container" data-tooltip="export as png">
+              <input type="radio" name="export_option" id="export_png">
+              <label for="export_png"><span class="radio">.png</span></label>
+            </div>
+            <div class="export_option_container" data-tooltip="export as avorion">
+              <input type="radio" name="export_option" id="export_avorion_cubes">
+              <label for="export_avorion_cubes"><span class="radio">avorion</span></label>
+            </div>
+            <div class="export_option_container" data-tooltip="export as avorion (smooth model)">
+              <input type="radio" name="export_option" id="export_avorion">
+              <label for="export_avorion"><span class="radio">avorion</span></label>
+            </div>
+            <div class="export_option_container" data-tooltip="export as vox file (magicavoxel)">
+              <input type="radio" name="export_option" id="export_vox">
+              <label for="export_vox"><span class="radio">.vox</span></label>
+            </div>
+            <div class="export_option_container" data-tooltip="export as openscad file">
+              <input type="radio" name="export_option" id="export_scad">
+              <label for="export_scad"><span class="radio">.scad</span></label>
+            </div>
+            <div class="export_option_container" data-tooltip="export as qubicle voxel editor file">
+              <input type="radio" name="export_option" id="export_qb">
+              <label for="export_qb"><span class="radio">.qb</span></label>
+            </div>
+            <div class="export_option_container" data-tooltip="export as plain text file">
+              <input type="radio" name="export_option" id="export_txt">
+              <label for="export_txt"><span class="radio">.txt</span></label>
+            </div>
+            <div class="export_option_container" data-tooltip="export as pdf">
+              <input type="radio" name="export_option" id="export_pdf">
+              <label for="export_pdf"><span class="radio">.pdf</span></label>
+            </div>
+            <div class="export_option_container" data-tooltip="export as multi-layer pdf">
+              <input type="radio" name="export_option" id="export_mdf">
+              <label for="export_mdf"><span class="radio">.pdf</span></label>
+            </div>
+            <div class="export_option_container" data-tooltip="export as kvx ( max. 256 )">
+              <input type="radio" name="export_option" id="export_kvx">
+              <label for="export_kvx"><span class="radio">.kvx</span></label>
+            </div>
+            <div class="export_option_container" data-tooltip="export as nodeoccjs">
+              <input type="radio" name="export_option" id="export_ocj">
+              <label for="export_ocj"><span class="radio">.occ</span></label>
+            </div>
+            <div class="export_option_container" data-tooltip="export as nodeocc">
+              <input type="radio" name="export_option" id="export_occ">
+              <label for="export_occ"><span class="radio">.occ</span></label>
+            </div>
+            <div class="export_option_container" data-tooltip="export as isometric pixel art">
+              <input type="radio" name="export_option" id="export_pix">
+              <label for="export_pix"><span class="radio">pixel art</span></label>
+            </div>
+            <div class="export_option_container" data-tooltip="export as binvox ( max. 256 )">
+              <input type="radio" name="export_option" id="export_binvox">
+              <label for="export_binvox"><span class="radio">.binvox</span></label>
+            </div>
+            <div class="export_option_container" data-tooltip="export as sprite stack ( .png )">
+              <input type="radio" name="export_option" id="export_sprite_stack">
+              <label for="export_sprite_stack"><span class="radio">sprite stack</span></label>
+            </div>
+            <div class="export_option_container" data-tooltip="export as hexahedral ( .vtk )">
+              <input type="radio" name="export_option" id="export_vtk">
+              <label for="export_vtk"><span class="radio">hexahedral</span></label>
+            </div>
+            <div class="export_option_container" data-tooltip="export as povray ( .pov )">
+              <input type="radio" name="export_option" id="export_pov">
+              <label for="export_pov"><span class="radio">povray</span></label>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+    <!-- end import/export -->
+    <script src="./general.js"></script>
+    <script src="./filesaver.js"></script>
+    <script src="./gl-matrix-min.js"></script>
+    <script src="./pako_deflate.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/1.3.2/jspdf.min.js"></script>
+    <script src="./deploy11.js?id=614cd31ace4b20.62452951"></script>
+    <script>
+      (function () {
+        function initExportTypeDropdown() {
+          var select = document.getElementById("export_type_select");
+          var containers = Array.prototype.slice.call(
+            document.querySelectorAll("#export_options .export_option_container")
+          );
+          if (!select || containers.length === 0) {
+            return;
+          }
+
+          select.innerHTML = "";
+
+          containers.forEach(function (container) {
+            var radio = container.querySelector("input[type='radio'][name='export_option']");
+            if (!radio) {
+              return;
+            }
+
+            var span = container.querySelector("label span");
+            var shortLabel = span ? span.textContent.trim() : radio.id;
+            var tooltip = container.getAttribute("data-tooltip");
+            var text = tooltip ? tooltip.replace(/^export\s+as\s+/i, "").trim() : shortLabel;
+
+            if (
+              shortLabel &&
+              text.toLowerCase().indexOf(shortLabel.toLowerCase()) === -1
+            ) {
+              text += " (" + shortLabel + ")";
+            }
+
+            var option = document.createElement("option");
+            option.value = radio.id;
+            option.textContent = text;
+            select.appendChild(option);
+
+            if (radio.checked) {
+              select.value = radio.id;
+            }
+          });
+
+          function syncSelectFromCheckedRadio() {
+            containers.forEach(function (container) {
+              var radio = container.querySelector("input[type='radio'][name='export_option']");
+              if (radio && radio.checked) {
+                select.value = radio.id;
+              }
+            });
+          }
+
+          if (select.options.length > 0 && !select.value) {
+            select.selectedIndex = 0;
+            var firstRadio = document.getElementById(select.value);
+            if (firstRadio) {
+              firstRadio.checked = true;
+            }
+          }
+          syncSelectFromCheckedRadio();
+          window.setTimeout(syncSelectFromCheckedRadio, 350);
+
+          select.addEventListener("change", function () {
+            var radio = document.getElementById(select.value);
+            if (radio && !radio.checked) {
+              radio.click();
+            }
+          });
+
+          containers.forEach(function (container) {
+            var radio = container.querySelector("input[type='radio'][name='export_option']");
+            if (!radio) {
+              return;
+            }
+            radio.addEventListener("change", function () {
+              if (radio.checked) {
+                select.value = radio.id;
+              }
+            });
+          });
+
+          if (!/(?:^|[?&])out=/.test(window.location.search)) {
+            var stlRadio = document.getElementById("export_stl");
+            if (stlRadio && !stlRadio.checked) {
+              stlRadio.click();
+              select.value = stlRadio.id;
+            }
+          }
+        }
+
+        function setupNumericInputCap() {
+          var hardCap = 500;
+          var selector = "input[type='number'], input[type='range']";
+
+          function maxForInput(input) {
+            var attrMax = parseFloat(input.max);
+            return isNaN(attrMax) ? hardCap : Math.min(attrMax, hardCap);
+          }
+
+          function applyCap(input, dispatchChange) {
+            if (!input || !input.matches || !input.matches(selector)) {
+              return;
+            }
+
+            var allowedMax = maxForInput(input);
+            var currentMax = parseFloat(input.max);
+            if (isNaN(currentMax) || currentMax > hardCap) {
+              input.max = String(hardCap);
+            }
+
+            var value = parseFloat(input.value);
+            if (!isNaN(value) && value > allowedMax) {
+              input.value = String(allowedMax);
+              if (dispatchChange) {
+                input.dispatchEvent(new Event("change", { bubbles: true }));
+              }
+            }
+          }
+
+          function applyToTree(root, dispatchChange) {
+            if (!root || !root.querySelectorAll) {
+              return;
+            }
+            var list = root.querySelectorAll(selector);
+            list.forEach(function (input) {
+              applyCap(input, dispatchChange);
+            });
+          }
+
+          applyToTree(document, false);
+
+          document.addEventListener(
+            "input",
+            function (event) {
+              applyCap(event.target, false);
+            },
+            true
+          );
+
+          document.addEventListener(
+            "change",
+            function (event) {
+              applyCap(event.target, false);
+            },
+            true
+          );
+
+          if (window.MutationObserver && document.body) {
+            var observer = new MutationObserver(function (mutations) {
+              mutations.forEach(function (mutation) {
+                mutation.addedNodes.forEach(function (node) {
+                  if (!node || node.nodeType !== 1) {
+                    return;
+                  }
+                  if (node.matches && node.matches(selector)) {
+                    applyCap(node, true);
+                  }
+                  applyToTree(node, true);
+                });
+              });
+            });
+            observer.observe(document.body, { childList: true, subtree: true });
+          }
+        }
+
+        function lockIntervalControl() {
+          var intervalContainer = document.getElementById("slider_interval_container");
+          var intervalBar = document.getElementById("slider_interval");
+          var intervalText = document.getElementById("interval_number");
+
+          if (intervalBar) {
+            intervalBar.style.width = "100%";
+          }
+          if (intervalText) {
+            intervalText.textContent = "1.00";
+            intervalText.style.display = "none";
+          }
+          if (intervalContainer) {
+            intervalContainer.style.display = "none";
+          }
+        }
+
+        if (document.readyState === "loading") {
+          document.addEventListener("DOMContentLoaded", function () {
+            initExportTypeDropdown();
+            setupNumericInputCap();
+            lockIntervalControl();
+            window.setTimeout(lockIntervalControl, 350);
+            window.setTimeout(lockIntervalControl, 1200);
+          });
+        } else {
+          initExportTypeDropdown();
+          setupNumericInputCap();
+          lockIntervalControl();
+          window.setTimeout(lockIntervalControl, 350);
+          window.setTimeout(lockIntervalControl, 1200);
+        }
+      })();
+    </script>
+  </body>
+</html>
